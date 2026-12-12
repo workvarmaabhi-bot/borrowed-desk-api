@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Borrowed Desk: AI credits by the day</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main class="wrap">
+<header><span class="brand">Borrowed Desk</span><button id="out" class="btn alt" hidden>Log out</button></header>
+
+<section id="auth">
+<h1>AI credits for a day, not a month.</h1>
+<p class="sub">Buy a small pack, chat with several models, and let the credit expire. No subscription.</p>
+<div class="panel">
+<label>Email<input id="em" type="email" autocomplete="email"></label>
+<label>Password (8+ characters)<input id="pw" type="password" autocomplete="current-password"></label>
+<div class="row"><button id="login" class="btn">Log in</button><button id="signup" class="btn alt">Create account</button></div>
+<p id="amsg" class="msg" role="status"></p>
+</div>
+</section>
+
+<section id="app" hidden>
+<div class="panel top">
+<div><div class="sub" id="who"></div><div class="bal" id="bal">$0.00</div><div class="sub" id="exp"></div></div>
+<div><div class="sub">Add credit</div>
+<div class="row" id="packs"><button class="btn alt" data-pack="small">₹199</button><button class="btn alt" data-pack="medium">₹499</button><button class="btn alt" data-pack="large">₹999</button></div>
+<p id="pmsg" class="msg" role="status"></p></div>
+</div>
+<div class="panel">
+<label>Model<select id="model"></select></label>
+<div id="chat" aria-live="polite"></div>
+<label>Message<textarea id="txt" rows="3" maxlength="4000"></textarea></label>
+<div class="row"><button id="send" class="btn">Send</button><span id="cmsg" class="msg"></span></div>
+</div>
+</section>
+<footer>Credit expires 24 hours after your first message. Payments are processed by Razorpay.</footer>
+</main>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
