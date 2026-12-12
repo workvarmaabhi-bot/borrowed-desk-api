@@ -39,8 +39,15 @@ const PACKS = { small: 199, medium: 499, large: 999 }; // INR
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(helmet());
+app.use(helmet({ contentSecurityPolicy: { directives: {
+  'script-src': ["'self'", 'https://checkout.razorpay.com'],
+  'style-src': ["'self'"],
+  'connect-src': ["'self'", 'https://lumberjack.razorpay.com'],
+  'frame-src': ['https://api.razorpay.com', 'https://checkout.razorpay.com'],
+  'img-src': ["'self'", 'data:', 'https:']
+} } }));
 app.get('/healthz', (_req, res) => res.json({ ok: true, configured: missing.length === 0 }));
+app.use(express.static(path.join(__dirname, 'public')));
 app.use('/api', (_req, res, next) => missing.length ? res.status(503).json({ error: 'Server is not configured yet' }) : next());
 
 // Razorpay webhook: needs the raw body, so it is registered before express.json()
