@@ -1,4 +1,6 @@
 require('dotenv').config();
+const os = require('os');
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
@@ -14,11 +16,16 @@ const USD_INR = Number(env.USD_INR || 85);
 const FEE = 1.15; // platform fee added at purchase, so usage is deducted at raw cost
 const DAY = 24 * 60 * 60 * 1000;
 const ALLOWED = (env.ALLOWED_MODELS || '').split(',').map(s => s.trim()).filter(Boolean);
-for (const k of ['JWT_SECRET', 'OPENROUTER_API_KEY']) if (!env[k]) throw new Error(`Missing ${k}`);
-if (!ALLOWED.length) throw new Error('Set ALLOWED_MODELS to your chosen OpenRouter model slugs');
-if (env.JWT_SECRET === 'change-me-to-a-long-random-string') throw new Error('Replace the placeholder JWT_SECRET');
 
-const db = new Database(env.DB_PATH || 'data.db');
+// Start even when unconfigured, but refuse every API call until the settings are valid
+const missing = [];
+if (!env.JWT_SECRET || env.JWT_SECRET === 'change-me-to-a-long-random-string') missing.push('JWT_SECRET');
+if (!env.OPENROUTER_API_KEY) missing.push('OPENROUTER_API_KEY');
+if (!ALLOWED.length) missing.push('ALLOWED_MODELS');
+if (missing.length) console.warn(`Not configured yet. Missing or invalid: ${missing.join(', ')}`);
+
+// NOTE: the default path is temporary storage and may be wiped on redeploy. Move to PostgreSQL before real use.
+const db = new Database(env.DB_PATH || path.join(os.tmpdir(), 'borrowed-desk.db'));
 db.pragma('journal_mode = WAL');
 db.exec(`
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, hash TEXT NOT NULL,
@@ -33,6 +40,8 @@ const PACKS = { small: 199, medium: 499, large: 999 }; // INR
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet());
+app.get('/healthz', (_req, res) => res.json({ ok: true, configured: missing.length === 0 }));
+app.use('/api', (_req, res, next) => missing.length ? res.status(503).json({ error: 'Server is not configured yet' }) : next());
 
 // Razorpay webhook: needs the raw body, so it is registered before express.json()
 app.post('/api/webhooks/razorpay', express.raw({ type: 'application/json' }), (req, res) => {
@@ -148,6 +157,5 @@ app.post('/api/chat', auth, async (req, res) => {
   res.json({ reply: j.choices[0].message.content, balanceUsd: left / 1e6 });
 });
 
-app.get('/healthz', (_req, res) => res.send('ok'));
 app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'Something went wrong' }); });
 app.listen(PORT, () => console.log(`Listening on ${PORT}`));
